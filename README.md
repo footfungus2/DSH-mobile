@@ -19,7 +19,7 @@ on *your* hardware.
 - **Model switching** — pick any model from the full harness catalog, per chat or as a default
 - **Full transcripts** — reasoning, tool steps with sub-calls, injected context, and image attachments
 - **Face ID lock**, appearance modes, streaming haptics, and more under Settings
-- **In-app updates** — Settings checks GitHub Releases and hands new builds straight to SideStore
+- **In-app updates** — Settings checks GitHub Releases and opens SideStore to install the new build
 
 | Conversations | Transcript | Settings |
 | :-: | :-: | :-: |
@@ -75,11 +75,20 @@ your own signing identity — bundle id `com.yourname.DSHMobile`.
 
 ## Releases & in-app updates
 
-Every `v*` tag triggers the GitHub Action that builds an `.ipa` and publishes a Release with
-auto-generated changelog notes, an installable `DSH-Mobile.ipa`, and a SideStore
-`manifest.json`. In the app: **Settings → Updates → Check for updates** — if a newer version
-exists, it hands the release manifest to SideStore and the update installs without ever leaving
-the app.
+Every `v*` tag triggers the GitHub Action that builds an `.ipa` and publishes a Release with a
+changelog generated from the commit history, the installable `DSH-Mobile.ipa`, and a SideStore
+source file `apps.json`.
+
+Because SideStore re-signs apps with your own Apple ID, the app can't install its own update —
+it opens SideStore instead. **Add the source once** so SideStore can offer updates:
+
+```
+SideStore → Sources → Add →
+https://github.com/footfungus2/DSH-mobile/releases/latest/download/apps.json
+```
+
+After that, either pull to refresh in SideStore and tap **Update**, or use
+**Settings → Updates → Check for updates** in the app, which jumps you to SideStore.
 
 ## Layout
 

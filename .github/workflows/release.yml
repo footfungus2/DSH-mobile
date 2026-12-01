@@ -13,6 +13,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so the changelog can diff against the previous tag
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_15.4.app 2>/dev/null || true
@@ -43,26 +45,58 @@ jobs:
           cp -R "$APP" Payload/
           zip -qr DSH-Mobile.ipa Payload
 
-      - name: Write SideStore manifest
+      - name: Write SideStore source (apps.json)
         run: |
-          cat > manifest.json <<EOF
+          IPA_SIZE=$(stat -f%z DSH-Mobile.ipa)
+          RELEASE_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          cat > apps.json <<EOF
           {
             "apps": [
               {
-                "title": "DSH Mobile",
-                "url": "https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}/DSH-Mobile.ipa",
+                "name": "DSH Mobile",
                 "bundleIdentifier": "com.yourname.DSHMobile",
-                "version": "${VERSION}"
+                "developerName": "footfungus2",
+                "localizedDescription": "DeepSeek Harness conversations on your iPhone.",
+                "iconURL": "https://raw.githubusercontent.com/${{ github.repository }}/main/assets/appicon.png",
+                "versions": [
+                  {
+                    "version": "${VERSION}",
+                    "date": "${RELEASE_DATE}",
+                    "downloadURL": "https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}/DSH-Mobile.ipa",
+                    "size": ${IPA_SIZE}
+                  }
+                ]
               }
             ]
           }
           EOF
+          cat apps.json
 
       - name: Create release with changelog
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="$PREV_TAG..${GITHUB_REF_NAME}"
+            COMPARE="**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${GITHUB_REF_NAME}"
+          else
+            RANGE="${GITHUB_REF_NAME}"
+            COMPARE=""
+          fi
+          {
+            echo "## What's new in ${GITHUB_REF_NAME}"
+            echo
+            git log --no-merges --pretty='- %s' "$RANGE"
+            echo
+            echo "### Updating"
+            echo "Add the SideStore source once (SideStore → Sources → Add):"
+            echo "\`https://github.com/${{ github.repository }}/releases/latest/download/apps.json\`"
+            echo "After that, SideStore shows an **Update** button for new versions."
+            echo
+            echo "$COMPARE"
+          } > notes.md
           gh release create "$GITHUB_REF_NAME" \
-            --generate-notes \
             --title "DSH Mobile $GITHUB_REF_NAME" \
-            DSH-Mobile.ipa manifest.json
+            --notes-file notes.md \
+            DSH-Mobile.ipa apps.json
