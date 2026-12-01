@@ -427,7 +427,10 @@ async function routeSessions(request, response, path, ip) {
     trackDevice(ip);
     const { real, mocks } = await listSessions();
     real.sort((a, b) => b.updatedAt - a.updatedAt);
-    return json(response, 200, { ok: true, sessions: [...mocks, ...real] });
+    // Real sessions always win; the demo transcripts only stand in when the
+    // harness genuinely has none (fresh profile), so a connected phone never
+    // mistakes fake "test" rows for a broken connection.
+    return json(response, 200, { ok: true, sessions: real.length ? real : [...mocks] });
   }
 
   const rawMatch = path.match(/^\/sessions\/([^/]+)\/raw$/);
