@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Checks the GitHub Releases feed for a newer build and hands the SideStore
-/// install manifest back to the system so the update applies in place.
+/// Checks the GitHub Releases feed for a newer build, then hands control to
+/// SideStore so it can re-sign and install the update. An app cannot install
+/// its own update: SideStore signs the (unsigned) build with the user's Apple
+/// ID via its EM-Proxy VPN, so the most we can do is open SideStore.
 @MainActor
 @Observable
 final class UpdateChecker {
@@ -10,11 +12,13 @@ final class UpdateChecker {
         case checking
         case upToDate(String)
         case available(String)
-        case handedOff
+        case openedSideStore
         case failed(String)
     }
 
     static let repo = "footfungus2/DSH-mobile"
+    /// Add this once in SideStore (Sources → Add) so SideStore can offer updates.
+    static let sourceURL = "https://github.com/\(repo)/releases/latest/download/apps.json"
 
     private(set) var state: State = .idle
 
@@ -31,7 +35,7 @@ final class UpdateChecker {
                 return
             }
             state = .available(latest)
-            installViaSideStore()
+            openSideStore()
         } catch {
             state = .failed(error.localizedDescription)
         }
@@ -54,19 +58,19 @@ final class UpdateChecker {
         return tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
     }
 
-    private func installViaSideStore() {
-        // The manifest lives beside the ipa on the latest release.
-        let manifest = "https://github.com/\(Self.repo)/releases/latest/download/manifest.json"
-        let encoded = manifest.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? manifest
-        guard let url = URL(string: "itms-services://?action=download-manifest&url=\(encoded)") else { return }
-        // canOpenURL needs plist whitelisting; open's completion is the honest check.
+    private func openSideStore() {
+        // `sidestore://` is SideStore's registered scheme. Opening it lets
+        // SideStore (which holds the signing identity) perform the install;
+        // iOS's own itms-services installer cannot take our unsigned IPA.
+        guard let url = URL(string: "sidestore://") else { return }
         UIApplication.shared.open(url) { [weak self] accepted in
             Task { @MainActor in
                 if accepted {
-                    self?.state = .handedOff
+                    self?.state = .openedSideStore
                 } else if let page = URL(string: "https://github.com/\(Self.repo)/releases/latest") {
-                    // No sideloading handler installed: fall back to the release page.
+                    // SideStore isn't installed: fall back to the release page.
                     UIApplication.shared.open(page)
+                    self?.state = .failed("SideStore isn't installed. Opened the releases page — download the .ipa there.")
                 }
             }
         }

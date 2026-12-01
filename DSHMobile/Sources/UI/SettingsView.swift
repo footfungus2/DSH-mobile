@@ -121,21 +121,30 @@ struct SettingsView: View {
                         case .upToDate(let v):
                             Text("Up to date (\(v))")
                         case .available(let v):
-                            Text("Install \(v) via SideStore…")
-                        case .handedOff:
-                            Text("Handed to SideStore…")
+                            Text("Update to \(v) in SideStore")
+                        case .openedSideStore:
+                            Text("Opened SideStore — tap Update there")
                         case .failed:
                             Text("Check for updates")
                         case .idle:
                             Text("Check for updates")
                         }
                     }
-                    .disabled(updates.state == .checking || updates.state == .handedOff)
+                    .disabled(updates.state == .checking)
                     if case .failed(let why) = updates.state {
                         Text(why)
                             .font(DSHTypography.footnote)
                             .foregroundStyle(DSHColor.statusError)
                     }
+                    Text("Updates install through SideStore, which re-signs the app with your Apple ID. First time: add this source in SideStore → Sources → Add, then pull to refresh.")
+                        .font(DSHTypography.footnote)
+                        .foregroundStyle(DSHColor.textTertiary)
+                    Button {
+                        UIPasteboard.general.string = UpdateChecker.sourceURL
+                    } label: {
+                        Label("Copy source URL", systemImage: "doc.on.doc")
+                    }
+                    .font(DSHTypography.footnote)
                 }
 
                 Section("Diagnostics") {
