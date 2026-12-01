@@ -22,11 +22,15 @@
 	<string>1</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>DSH Mobile uses Face ID to keep your conversations private on this device.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>DSH Mobile connects to the DeepSeek Harness bridge on your local network (or Tailnet) to show your conversations.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

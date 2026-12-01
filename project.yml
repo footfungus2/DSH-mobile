@@ -18,7 +18,13 @@ targets:
         CFBundleDisplayName: DSH Mobile
         UILaunchScreen: {}
         NSFaceIDUsageDescription: DSH Mobile uses Face ID to keep your conversations private on this device.
+        NSLocalNetworkUsageDescription: DSH Mobile connects to the DeepSeek Harness bridge on your local network (or Tailnet) to show your conversations.
         NSAppTransportSecurity:
+          # The bridge serves plain http:// on a LAN IP (e.g. http://10.0.0.5:8328).
+          # NSAllowsLocalNetworking only relaxes ATS for .local names, NOT for
+          # private IP addresses, so arbitrary loads is required or /health is
+          # blocked and Connect flickers.
+          NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
